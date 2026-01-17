@@ -1,4 +1,6 @@
 # Kleiber Orchestration System
+<img width="2816" height="1536" alt="Kleiber code orchestration" src="https://github.com/user-attachments/assets/96dc71d4-acaf-4ab2-974c-74dae2a583b8" />
+
 
 > Named after conductor Erich Kleiber—one orchestrator, many virtuosos, flawless coordination.
 
