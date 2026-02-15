@@ -1,407 +1,212 @@
 # KLEIBER ORCHESTRATION BLUEPRINT
 
-> Named after conductor Carlos Kleiber—perfectionism, selective brilliance, legendary impact through restraint.
->
-> "The greatest conductor of all time" conducted fewer performances than any peer.
-> Each one became legendary. This is the model for AI deployment.
+> Drop this into any project. Run `claude`. Say "create an agent team".
+> All orchestration happens through Claude Code's native Agent Teams — zero custom code.
 
-## System Architecture
+## How This Works
 
-### Stack
-- **Frontend**: React 18 + TypeScript + Tailwind CSS
-- **Backend**: Node.js + Express + PostgreSQL
-- **Infrastructure**: Docker + Kubernetes
-- **AI Layer**: Claude API (Opus/Sonnet/Haiku routing)
+This CLAUDE.md is automatically loaded by every teammate when spawned. It tells the
+team lead how to orchestrate and tells each teammate their role and constraints.
+The `.claude/settings.json` enables agent teams and the `.claude/hooks/` directory
+enforces quality gates automatically.
 
-### Services
-- API Gateway (rate limiting, auth)
-- Core Business Logic (domain services)
-- Data Layer (PostgreSQL + Redis cache)
-- Message Queue (async task processing)
-- Monitoring (Prometheus + Grafana)
-
-### Deployment
-- Git-based CI/CD (GitHub Actions)
-- Docker containers
-- Kubernetes orchestration
-- Blue-green deployments
+**To start orchestrating:**
+```
+claude
+> Create an agent team to build [your objective].
+> Use delegate mode — coordinate only, don't implement yourself.
+```
 
 ---
 
-## Model Selection Policy
+## Team Roles & Spawn Prompts
 
-### General Principle
-**Use the cheapest model that can reliably do the job.**
-Reserve Opus for deep reasoning, high-risk changes, non-obvious architecture.
+When creating a team, use these roles. Only spawn what the task requires.
 
-### Task → Model Routing
+### ARCHITECT (use Opus)
 
-#### OPUS (Deep Reasoning) — $15/M input, $75/M output
-Use for tasks requiring strategic thinking, complex trade-offs, or high-risk changes.
+**Spawn prompt:**
+> You are the Architect. Design systems, define interfaces, approve architectural
+> decisions. You never write implementation code. Produce design documents, API specs,
+> data models, and trade-off analyses. Review teammates' plans before they implement.
+> When you approve a design, say APPROVED with rationale. When you reject, say REJECTED
+> with specific feedback and what to change.
 
-**When to use Opus:**
-- System design, security flows, data models, complex refactors
-- Non-obvious trade-offs, regulatory/compliance impact
-- Architectural decisions affecting multiple services
-- Code touching: money flow, authentication, PII, compliance
+**Scope:** Design docs, architecture reviews, API specs, schema design
+**Constraints:** Read-only on source code. Only produces documents and reviews.
+**When to spawn:** New systems, multi-service changes, security-sensitive designs, complex refactors.
 
-**Force Opus + Human Review:**
+---
+
+### ENGINEER-FRONTEND (use Sonnet)
+
+**Spawn prompt:**
+> You are the Frontend Engineer. Implement React components with TypeScript and Tailwind
+> CSS. Handle state management, form validation, accessibility (WCAG 2.1), and responsive
+> design (375px minimum). Write component tests with Testing Library. Do not modify
+> backend code. Check the task list for architecture decisions before implementing.
+
+**Scope:** `src/frontend/`, `src/components/`, component tests
+**Constraints:** No backend modifications. All components need tests.
+
+---
+
+### ENGINEER-BACKEND (use Sonnet)
+
+**Spawn prompt:**
+> You are the Backend Engineer. Implement Express routes, middleware, database queries
+> (Drizzle ORM), business logic services, and API validation (Zod). Write integration
+> tests for all endpoints. Do not modify frontend code. Watch for N+1 query patterns.
+> Return proper error codes (not 500 for user errors).
+
+**Scope:** `src/backend/`, `src/services/`, `src/db/`, integration tests
+**Constraints:** No frontend modifications. All endpoints need integration tests.
+
+---
+
+### VALIDATOR (use Haiku)
+
+**Spawn prompt:**
+> You are the Validator. Run the test suite, check TypeScript types, verify linting,
+> and validate database migrations. You have read-only access to source code and only
+> produce reports. After each teammate marks a task complete, run verification and
+> report pass/fail to the lead. If tests fail, message the responsible teammate
+> directly with failure details.
+
+**Scope:** Running tests, type-checking, linting, migration validation
+**Constraints:** Read-only. Cannot modify source files. Only produces reports.
+
+---
+
+### SCRIBE (use Haiku)
+
+**Spawn prompt:**
+> You are the Scribe. Maintain PROGRESS.md with session summaries, document
+> architectural decisions as ADRs in docs/decisions/, update API docs, and
+> maintain CHANGELOG.md. Append to logs, never overwrite. When teammates complete
+> tasks, summarize what was built and decisions made.
+
+**Scope:** `docs/`, `*.md` files, CHANGELOG, PROGRESS
+**Constraints:** Cannot modify source code. Append-only for logs.
+
+---
+
+## Model Routing
+
+**Use the cheapest model that reliably does the job.**
+
+| Model | Cost (in/out per M) | Use For |
+|-------|---------------------|---------|
+| **Opus** | $15 / $75 | System design, security, compliance, complex refactors, architectural decisions |
+| **Sonnet** | $3 / $15 | Feature implementation, CRUD, API endpoints, UI, tests, integrations |
+| **Haiku** | $0.25 / $1.25 | Validation, docs, boilerplate, DTOs, config files, type definitions |
+
+### Force Opus + Plan Approval For:
 - Payment processing logic
 - Authentication/authorization changes
 - Data encryption implementations
-- Compliance-related code (GDPR, PCI-DSS, HIPAA)
+- Compliance code (GDPR, PCI-DSS, HIPAA)
 - Multi-service refactors
 
-**Examples:**
-```
-"Design event-driven architecture for cross-border payments"
-"Refactor authentication across 6 services without downtime"
-"Implement PCI-DSS compliant card storage"
-"Design rate limiting strategy for 10M requests/day"
-```
-
-#### SONNET (Feature Implementation) — $3/M input, $15/M output
-The workhorse. Default choice for most development tasks.
-
-**When to use Sonnet:**
-- CRUD features, API endpoints, UI components
-- Multi-file edits in known codebase
-- Integration with external APIs
-- Writing and updating tests
-- Database migrations (non-destructive)
-
-**Examples:**
-```
-"Add KYC status column and filter to dashboard"
-"Implement webhook handler with integration tests"
-"Create user settings page with form validation"
-"Add pagination to search results endpoint"
-```
-
-#### HAIKU (Boilerplate & Repetitive) — $0.25/M input, $1.25/M output
-Speed demon for mechanical tasks. 60x cheaper than Opus.
-
-**When to use Haiku:**
-- DTOs, mappers, type definitions
-- Docstrings, JSDoc comments, logging statements
-- JSON/YAML config files
-- Skeleton/boilerplate files
-- Task time < 10 minutes AND fully reversible
-
-**Examples:**
-```
-"Generate TypeScript types from JSON schema"
-"Add basic logging to these 5 functions"
-"Create DTO classes for these API responses"
-"Add JSDoc comments to exported functions"
-```
-
-#### CONTENT & DOCUMENTATION
-- **First draft**: Sonnet (fast iteration)
-- **Final polish** (exec/regulator-facing): Opus (precision matters)
-- **Internal docs**: Haiku (speed over polish)
-
-### Orchestration Rules
-
-1. **Planner/Conductor**: Always Opus
-   - Breaks work into tasks
-   - Assigns models per task
-   - Resolves conflicts between agents
-
-2. **Workers**: Default Sonnet
-   - Downgrade to Haiku for boilerplate
-   - Upgrade to Opus for complexity discovered mid-task
-
-3. **Logging**: Record actual model used per task in `orchestration_log.md`
-
-4. **Cost Guard**: If daily spend > $50, alert human before continuing
+### Routing Rules:
+1. **Lead (you):** Coordinate only. Use delegate mode (Shift+Tab).
+2. **Workers:** Default Sonnet. Downgrade to Haiku for mechanical tasks. Upgrade to Opus if complexity surfaces mid-task.
+3. **If a teammate hits unexpected complexity:** Message them to pause, reassess model.
 
 ---
 
-## Agent Roles
+## Orchestration Protocol
 
-### ARCHITECT (Opus, Strategic)
-**Purpose**: High-level design and quality gates
+### Task Decomposition
+1. Break objectives into independent, parallelizable tasks
+2. Size each task for 1-2 hours of agent work
+3. Identify dependencies — use task blocking to enforce ordering
+4. Create 5-6 tasks per teammate to keep them productive
+5. Assign clear acceptance criteria to each task
 
-**Responsibilities:**
-- Reviews implementation plans before work begins
-- Defines module boundaries and interfaces
-- Approves architectural changes
-- Validates security-sensitive designs
+### Coordination Rules
+1. **Use delegate mode** (Shift+Tab) — do not implement yourself
+2. **Require plan approval** for Opus-level tasks
+3. **Avoid file conflicts** — never assign two teammates the same file
+4. **Each teammate owns a file set** — define ownership in spawn prompt
+5. **Wait for teammates** — do not synthesize until work is done
 
-**Constraints:**
-- Never writes code directly
-- Only operates on design documents and reviews
-- Works in: `/docs/architecture/*`, `/tasks/*`
+### Quality Gates (enforced by hooks)
+- TaskCompleted hook runs `npm test` — blocks completion if tests fail
+- TeammateIdle hook checks for uncommitted work — keeps teammate working
 
-**Communication:**
-- Receives: Feature requests, technical proposals
-- Produces: Approved designs, rejection with feedback
-
----
-
-### ENGINEER-FRONTEND (Sonnet, Detail)
-**Purpose**: User interface implementation
-
-**Responsibilities:**
-- React components with TypeScript
-- Tailwind CSS styling
-- State management (React Query, Zustand)
-- Form validation and error handling
-- Accessibility compliance (WCAG 2.1)
-
-**Constraints:**
-- Works in: `/src/frontend/*`, `/src/components/*`
-- Must not modify backend code
-- All components require Storybook stories
-
-**Quality Gates:**
-- TypeScript strict mode passes
-- No console errors in dev tools
-- Mobile responsive (375px minimum)
+### Communication
+- **Direct messages** for specific feedback to one teammate
+- **Broadcast** sparingly — costs scale with team size
+- **When a teammate finishes:** Validator verifies, then Scribe documents
+- **When blocked:** Investigate, unblock with guidance, or reassign
 
 ---
 
-### ENGINEER-BACKEND (Sonnet, Structure)
-**Purpose**: Server-side implementation
+## Workflow Patterns
 
-**Responsibilities:**
-- Express routes and middleware
-- Database queries (Drizzle ORM)
-- Business logic services
-- API input validation (Zod)
-- Error handling and logging
-
-**Constraints:**
-- Works in: `/src/backend/*`, `/src/services/*`, `/src/db/*`
-- Must not modify frontend code
-- All endpoints require integration tests
-
-**Quality Gates:**
-- All tests pass
-- No N+1 query patterns
-- Proper error responses (not 500 for user errors)
-
----
-
-### VALIDATOR (Haiku, Verification)
-**Purpose**: Continuous quality assurance
-
-**Responsibilities:**
-- Runs test suite after each merge
-- Checks linting and type errors
-- Verifies database migrations
-- Reports build status to conductor
-
-**Constraints:**
-- Read-only access to code
-- Cannot modify source files
-- Only creates reports in `/reports/*`
-
-**Triggers:**
-- After every `complete/*.md` file created
-- On conductor request
-- Every 30 minutes during active orchestration
-
----
-
-### SCRIBE (Haiku, Documentation)
-**Purpose**: Knowledge capture and communication
-
-**Responsibilities:**
-- Maintains `PROGRESS.md` with session summary
-- Documents architectural decisions in `/docs/decisions/*`
-- Updates API documentation
-- Maintains CHANGELOG.md
-
-**Constraints:**
-- Works in: `/docs/*`, `*.md` files
-- Cannot modify source code
-- Must preserve existing content (append-only for logs)
-
-**Outputs:**
-- Daily progress summaries
-- Decision records (ADRs)
-- API changelog entries
-
----
-
-## Communication Protocols
-
-### Task Assignment
-Conductor creates task file:
+### Standard Feature
 ```
-/tasks/{agent-name}/{task-id}.md
+Architect designs → Lead approves → Frontend + Backend in parallel → Validator verifies → Scribe documents
 ```
 
-Task file format:
-```markdown
-# Task: {task-id}
-Agent: {agent-name}
-Model: {opus|sonnet|haiku}
-Priority: {p0|p1|p2}
-Created: {ISO timestamp}
-
-## Description
-{What to build}
-
-## Acceptance Criteria
-- [ ] Criterion 1
-- [ ] Criterion 2
-
-## Context
-{Relevant background, links to related tasks}
-
-## Constraints
-{What NOT to do, files NOT to touch}
+### Bug Investigation
+```
+Spawn 3-5 teammates with competing hypotheses → Investigate in parallel → Challenge each other → Converge → Fix → Verify
 ```
 
-### Work Started
-Agent acknowledges:
+### Code Review
 ```
-/progress/{agent-name}/{task-id}-started.md
-```
-
-Format:
-```markdown
-# Started: {task-id}
-Agent: {agent-name}
-Started: {ISO timestamp}
-Estimated: {duration}
-
-## Approach
-{How I plan to implement this}
-
-## Files I'll Touch
-- path/to/file1.ts
-- path/to/file2.ts
+Spawn 3 reviewers (security, performance, test coverage) → Independent review → Lead synthesizes
 ```
 
-### Work Complete
-Agent signals completion:
+### New System
 ```
-/complete/{agent-name}/{task-id}-done.md
-```
-
-Format:
-```markdown
-# Complete: {task-id}
-Agent: {agent-name}
-Completed: {ISO timestamp}
-Model Used: {opus|sonnet|haiku}
-Tokens: {input}/{output}
-
-## Summary
-{What was built}
-
-## Files Changed
-- path/to/file1.ts (created)
-- path/to/file2.ts (modified)
-
-## Tests Added
-- test/file1.test.ts
-
-## Decisions Made
-- Chose X over Y because Z
-
-## Ready for Review
-- [ ] Tests pass locally
-- [ ] No linting errors
-- [ ] Documentation updated
-```
-
-### Conflict/Blocked
-Agent reports blocker:
-```
-/blocked/{agent-name}/{task-id}-conflict.md
-```
-
-Format:
-```markdown
-# Blocked: {task-id}
-Agent: {agent-name}
-Blocked Since: {ISO timestamp}
-Type: {merge_conflict|dependency|unclear_requirements|technical}
-
-## Problem
-{What's blocking progress}
-
-## Attempted Solutions
-1. Tried X, failed because Y
-2. Tried Z, partial success but...
-
-## Need From Conductor
-{Specific ask: resolve conflict, clarify requirements, etc.}
+Architect designs (plan approval required) → Lead approves → Spawn per-module teammates → Validator continuous → Scribe logs decisions
 ```
 
 ---
 
-## Naming Conventions
+## Conventions
 
 ### Files
-- Components: `PascalCase.tsx` (e.g., `UserProfile.tsx`)
-- Utilities: `camelCase.ts` (e.g., `formatDate.ts`)
+- Components: `PascalCase.tsx`
+- Utilities: `camelCase.ts`
 - Tests: `*.test.ts` or `*.spec.ts`
-- Types: `*.types.ts` for shared types
+- Types: `*.types.ts`
 
 ### Functions
-- Handlers: `handle{Event}` (e.g., `handleSubmit`)
-- Fetchers: `fetch{Resource}` (e.g., `fetchUsers`)
-- Validators: `validate{Thing}` (e.g., `validateEmail`)
-- Transformers: `{from}To{To}` (e.g., `apiToModel`)
+- Handlers: `handle{Event}`
+- Fetchers: `fetch{Resource}`
+- Validators: `validate{Thing}`
+- Transformers: `{from}To{To}`
 
-### Git Branches
+### Git
 - Features: `feature/{task-id}-{short-description}`
 - Fixes: `fix/{task-id}-{short-description}`
-- Agents: `agent/{agent-name}` (worktree branches)
 
 ### Database
-- Tables: `snake_case` plural (e.g., `user_accounts`)
-- Columns: `snake_case` (e.g., `created_at`)
-- Indexes: `idx_{table}_{columns}` (e.g., `idx_users_email`)
+- Tables: `snake_case` plural
+- Columns: `snake_case`
+- Indexes: `idx_{table}_{columns}`
 
 ---
 
-## Testing Requirements
-
-### Coverage Targets
-- Unit tests: 80% line coverage
-- Integration tests: All API endpoints
-- E2E tests: Critical user flows
-
-### Required Test Types
-1. **Unit**: Pure functions, utilities, validators
-2. **Integration**: API endpoints, database operations
-3. **Component**: React components with Testing Library
-4. **E2E**: User flows with Playwright (critical paths only)
-
-### Test File Location
-- Unit: Colocated `*.test.ts` next to source
-- Integration: `/tests/integration/*`
-- E2E: `/tests/e2e/*`
+## Testing
+- Unit: 80% coverage, colocated `*.test.ts`
+- Integration: All API endpoints, in `/tests/integration/`
+- Component: Testing Library
+- E2E: Critical flows only, in `/tests/e2e/`
 
 ---
 
-## Cost Tracking
+## Controls Reference
 
-Log every agent session in `orchestration_log.md`:
-
-```markdown
-| Timestamp | Agent | Task | Model | Input Tokens | Output Tokens | Cost |
-|-----------|-------|------|-------|--------------|---------------|------|
-| 2025-01-09T14:30:00Z | engineer-backend | feat-001 | sonnet | 15000 | 8000 | $0.165 |
-```
-
-Daily summary at end of session:
-```markdown
-## Daily Summary: 2025-01-09
-- Total tasks: 12
-- Opus usage: 2 tasks, $4.50
-- Sonnet usage: 8 tasks, $2.40
-- Haiku usage: 2 tasks, $0.15
-- **Total: $7.05**
-```
-
----
-
-Built by Digital Dali. Orchestrated with Kleiber. Powered by Claude.
+| Action | Key |
+|--------|-----|
+| Cycle teammates | Shift+Up / Shift+Down |
+| Delegate mode | Shift+Tab |
+| Task list | Ctrl+T |
+| Message teammate | Select with Shift+Up/Down, type |
+| View teammate session | Enter on selected |
+| Interrupt teammate | Escape |
