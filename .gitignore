@@ -1,12 +1,7 @@
-# Dependencies
-node_modules/
-
-# Build output
-dist/
-
 # Environment
 .env
 .env.local
+.env.*
 
 # IDE
 .idea/
@@ -18,9 +13,5 @@ dist/
 .DS_Store
 Thumbs.db
 
-# Logs
-*.log
-npm-debug.log*
-
-# Test coverage
-coverage/
+# Local settings (personal overrides)
+.claude/settings.local.json

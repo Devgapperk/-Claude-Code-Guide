@@ -1,194 +1,140 @@
-# Kleiber Orchestration System
-<img width="2816" height="1536" alt="Kleiber code orchestration" src="https://github.com/user-attachments/assets/96dc71d4-acaf-4ab2-974c-74dae2a583b8" />
+# Kleiber Orchestration
 
+Drop-in agent team orchestration for Claude Code. Zero dependencies. Zero scripts.
 
-> Named after conductor Erich Kleiber—one orchestrator, many virtuosos, flawless coordination.
+## What This Is
 
-**Turn one developer into an orchestration layer for 5-50+ parallel Claude Code agents.**
+A `CLAUDE.md` + `.claude/` config that turns Claude Code's native Agent Teams into a
+structured orchestration system with defined roles, model routing, and automated quality gates.
 
-Ship production systems in days, not months.
+**Before (this repo, old version):** ~2,500 lines of TypeScript + Bash scripts reimplementing
+what Claude Code already provides natively.
 
-## The Player Piano Principle
+**Now:** 3 config files, 320 lines total. Everything runs through Claude Code's built-in
+Agent Teams feature.
 
-Traditional development bottlenecks on human typing speed. This repo enables **parallel execution**: one orchestrator managing 10-15 Claude Code agents simultaneously, each in isolated git worktrees.
+## Setup
 
-| Approach | Timeline | Throughput |
-|----------|----------|------------|
-| Sequential (1 dev) | 10-12 weeks | 500 lines/day |
-| Orchestrated (1 + 15 agents) | 3-5 days | 5,000+ lines/day |
-
-The 10x isn't because AI types faster—it's because **parallel execution collapses wall-clock time**.
-
-## Quick Start
+### 1. Copy into your project
 
 ```bash
-# Clone the repo
-git clone https://github.com/Devgapperk/-Claude-Code-Guide.git
-cd -Claude-Code-Guide
+# Clone this repo
+git clone https://github.com/Devgapperk/Claude-Code-Guide.git
 
-# Initialize Kleiber orchestra
-./scripts/kleiber-setup.sh
-
-# Spawn agent fleet (architect, frontend, backend, validator, scribe)
-./scripts/spawn-agents.sh
-
-# Assign tasks to agents
-./scripts/conductor.sh assign engineer-backend feat-001 "Build user authentication API"
-./scripts/conductor.sh assign engineer-frontend feat-002 "Create login form component"
-
-# Open each worktree in separate terminals
-cd ../worktrees/engineer-backend && claude
-cd ../worktrees/engineer-frontend && claude
-
-# Monitor orchestra status
-./scripts/conductor.sh status
+# Copy the orchestration files into your project
+cp Claude-Code-Guide/CLAUDE.md /path/to/your-project/
+cp -r Claude-Code-Guide/.claude/ /path/to/your-project/
 ```
 
-## Model Selection Policy
-
-**Use the cheapest model that can reliably do the job.**
-
-| Model | Cost | Use Case |
-|-------|------|----------|
-| **Opus** | $15/$75 per M | Architecture, security, compliance, complex refactors |
-| **Sonnet** | $3/$15 per M | Feature implementation, APIs, UI (default) |
-| **Haiku** | $0.25/$1.25 per M | Boilerplate, types, docs, logging |
-
-See `CLAUDE.md` for detailed routing rules.
-
-## Agent Roles
-
-| Agent | Model | Responsibility |
-|-------|-------|----------------|
-| **Architect** | Opus | Reviews designs, approves architecture, never writes code |
-| **Engineer-Frontend** | Sonnet | React, Tailwind, UI components |
-| **Engineer-Backend** | Sonnet | Express, PostgreSQL, business logic |
-| **Validator** | Haiku | Runs tests, checks types, reports status |
-| **Scribe** | Haiku | Maintains docs, progress, changelog |
-
-## Idea Pipeline
-
-Transform messy founder brain dumps into actionable specs:
-
-```
-Voice Note → Idea Parser → Router → PRD Writer → Architect → Engineers
-```
-
-### Idea Parser
-Takes raw input (voice transcripts, Slack dumps, whiteboard photos) and outputs structured `idea_snack.json`.
-
-### Router
-Analyzes parsed ideas and routes to:
-- **Battalion**: breathe / dynasty / orchestra / brandmind
-- **Model**: opus / sonnet / haiku
-- **Next Agent**: prd-writer / architect / prototype-builder
-
-See `agents/idea-parser.md` and `agents/router.md` for full prompts.
-
-## Repository Structure
-
-```
-kleiber-orchestration/
-├── CLAUDE.md                    # Orchestration blueprint + model routing
-├── tasks.md                     # Parallel task backlog
-├── orchestration_log.md         # Token usage + cost tracking
-├── PROGRESS.md                  # Session progress (maintained by Scribe)
-├── scripts/
-│   ├── kleiber-setup.sh         # Initialize orchestra
-│   ├── spawn-agents.sh          # Create agent worktrees
-│   ├── conductor.sh             # Task management CLI
-│   ├── orchestrate.sh           # Legacy: spawn from tasks.md
-│   └── merge-helper.sh          # Review and merge branches
-├── schemas/
-│   └── idea_snack_v1.json       # Idea parser output schema
-├── agents/
-│   ├── idea-parser.md           # Voice/text → structured JSON
-│   └── router.md                # Routing logic
-├── tasks/                       # Task assignments per agent
-├── progress/                    # Work-in-progress tracking
-├── complete/                    # Completed task records
-├── blocked/                     # Blocked task reports
-├── docs/
-│   ├── QUICKSTART.md
-│   ├── WORKFLOW.md
-│   └── ENTERPRISE.md
-└── examples/
-    └── settlement-service/      # Enterprise example
-```
-
-## Conductor Commands
+### 2. Start Claude Code
 
 ```bash
-# Assign task to agent
-./scripts/conductor.sh assign <agent> <task-id> "<description>" [priority]
-
-# Show orchestra status
-./scripts/conductor.sh status
-
-# Watch status in real-time
-./scripts/conductor.sh watch
-
-# Review agent's completed work
-./scripts/conductor.sh review <agent>
-
-# Unblock a stuck task
-./scripts/conductor.sh unblock <agent> <task-id>
-
-# Log token usage
-./scripts/conductor.sh log <agent> <task-id> <model> <input-tokens> <output-tokens>
-
-# Show cost summary
-./scripts/conductor.sh costs
+cd /path/to/your-project
+claude
 ```
 
-## Scaling Patterns
+### 3. Create a team
 
-| Scale | Agents | Timeline | Traditional |
-|-------|--------|----------|-------------|
-| MVP | 5 | 6-8 hours | 2-3 weeks |
-| Production | 15 | 3-5 days | 2-3 months |
-| Enterprise | 50+ | 1-2 weeks | 4-6 months |
-
-## Communication Protocol
+Tell Claude what to build:
 
 ```
-Conductor → /tasks/{agent}/{task-id}.md        # Assignment
-Agent     → /progress/{agent}/{task-id}-started.md  # Acknowledgment
-Agent     → /complete/{agent}/{task-id}-done.md     # Completion
-Agent     → /blocked/{agent}/{task-id}-conflict.md  # Blocker
+Create an agent team to build user authentication.
+Spawn an architect (opus), two engineers (sonnet), a validator (haiku), and a scribe (haiku).
+Use delegate mode.
 ```
 
-## Cost Tracking
+Claude reads CLAUDE.md, spawns teammates with the right prompts and models,
+creates the task list, and orchestrates.
 
-Every session logged in `orchestration_log.md`:
+## What's Inside
 
-```markdown
-| Timestamp | Agent | Task | Model | Input | Output | Cost |
-|-----------|-------|------|-------|-------|--------|------|
-| 2025-01-09T14:30:00Z | engineer-backend | feat-001 | sonnet | 15000 | 8000 | $0.165 |
+```
+your-project/
+├── CLAUDE.md                          # Orchestration blueprint (loaded by all teammates)
+└── .claude/
+    ├── settings.json                  # Enables agent teams + permissions + hooks
+    └── hooks/
+        ├── task-completed.sh          # Blocks task completion if tests/types fail
+        ├── teammate-idle.sh           # Prevents idle if uncommitted work exists
+        └── block-destructive.sh       # Blocks rm -rf, force push, DROP TABLE
 ```
 
-Daily budget guard: Alert if spend exceeds $50.
+## How It Works
 
-## Documentation
+1. **CLAUDE.md** is auto-loaded by every teammate on spawn. It defines roles,
+   model routing, orchestration protocol, and conventions.
 
-- [Quick Start](docs/QUICKSTART.md) - 5 minutes to first agents
-- [Workflow Guide](docs/WORKFLOW.md) - Daily orchestration patterns
-- [Enterprise Guide](docs/ENTERPRISE.md) - Scaling to 50+ agents
+2. **settings.json** enables the experimental agent teams feature, pre-approves
+   safe commands (test, lint, build, git), blocks dangerous ones (.env reads,
+   rm -rf), and wires up quality gate hooks.
 
-## The Mental Shift
+3. **Hooks** enforce quality automatically:
+   - `TaskCompleted` runs `npm test` + `tsc --noEmit` before allowing a task
+     to be marked done. If either fails, the teammate gets the error output
+     and must fix it.
+   - `TeammateIdle` checks for uncommitted changes. If any exist, the teammate
+     is told to commit before stopping.
+   - `PreToolUse` blocks destructive Bash commands (rm -rf, force push, DROP TABLE).
 
-**Old job**: Write code line by line, debug, repeat.
+## Team Roles
 
-**New job**: Define architecture, decompose into parallel tasks, route to models, review outputs, merge winners.
+| Role | Model | Purpose |
+|------|-------|---------|
+| Architect | Opus | Design, review, approve. Never writes code. |
+| Engineer-Frontend | Sonnet | React, Tailwind, component tests |
+| Engineer-Backend | Sonnet | Express, Drizzle, integration tests |
+| Validator | Haiku | Runs tests, types, lint. Read-only. |
+| Scribe | Haiku | Docs, CHANGELOG, decision records. |
 
-Skills that matter now:
-- **Blueprint design**: How you structure CLAUDE.md
-- **Task decomposition**: How you split work across agents
-- **Model routing**: When to use Opus vs Sonnet vs Haiku
-- **Quality validation**: How you review and merge
-- **Cost management**: Tracking spend, optimizing routing
+Only spawn what the task needs. A bug fix might only need 2 engineers + validator.
+
+## Controls
+
+| Action | Key |
+|--------|-----|
+| Cycle teammates | Shift+Up / Shift+Down |
+| Delegate mode (lead coordinates only) | Shift+Tab |
+| Task list | Ctrl+T |
+| Message teammate | Select + type |
+| Split pane mode | Set `"teammateMode": "tmux"` in settings |
+
+## Example Prompts
+
+**Full feature:**
+```
+Create an agent team to build [feature]. Spawn architect (opus), frontend
+engineer (sonnet), backend engineer (sonnet), validator (haiku), scribe (haiku).
+Require plan approval for the architect. Use delegate mode.
+```
+
+**Parallel code review:**
+```
+Create an agent team to review PR #142. Three reviewers: security, performance,
+test coverage. Have them report independently.
+```
+
+**Bug investigation:**
+```
+Users report [symptom]. Create a team with 4 teammates investigating competing
+hypotheses. Have them challenge each other's theories.
+```
+
+## Model Costs
+
+| Model | Input / Output per M tokens | When to Use |
+|-------|----------------------------|-------------|
+| Opus | $15 / $75 | Architecture, security, compliance |
+| Sonnet | $3 / $15 | Implementation (default) |
+| Haiku | $0.25 / $1.25 | Validation, docs, boilerplate |
+
+## Requirements
+
+- Claude Code CLI
+- `jq` (used by hook scripts)
+- Git
+
+No npm install. No build step. No runtime dependencies.
 
 ---
 
-Built by [DevGap](https://devgap.co). Orchestrated with Digital Dali. Powered by Claude.
+Built by [DevGap](https://devgap.co). Orchestrated with Kleiber. Powered by Claude.
