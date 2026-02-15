@@ -54,27 +54,32 @@ your-project/
 └── .claude/
     ├── settings.json                  # Enables agent teams + permissions + hooks
     └── hooks/
+        ├── stop-loop-guard.sh         # Detects Ralph Loops (agent spinning on same error)
         ├── task-completed.sh          # Blocks task completion if tests/types fail
         ├── teammate-idle.sh           # Prevents idle if uncommitted work exists
+        ├── post-edit-verify.sh        # Type-checks after every file edit (catches slop)
         └── block-destructive.sh       # Blocks rm -rf, force push, DROP TABLE
 ```
 
 ## How It Works
 
 1. **CLAUDE.md** is auto-loaded by every teammate on spawn. It defines roles,
-   model routing, orchestration protocol, and conventions.
+   model routing, anti-slop protocol, loop prevention rules, context window
+   management, and conventions.
 
-2. **settings.json** enables the experimental agent teams feature, pre-approves
-   safe commands (test, lint, build, git), blocks dangerous ones (.env reads,
-   rm -rf), and wires up quality gate hooks.
+2. **settings.json** enables agent teams, pre-approves safe commands (test, lint,
+   build, git), blocks dangerous ones (.env reads, rm -rf), and wires up 5 hooks
+   across the full lifecycle.
 
-3. **Hooks** enforce quality automatically:
-   - `TaskCompleted` runs `npm test` + `tsc --noEmit` before allowing a task
-     to be marked done. If either fails, the teammate gets the error output
-     and must fix it.
-   - `TeammateIdle` checks for uncommitted changes. If any exist, the teammate
-     is told to commit before stopping.
-   - `PreToolUse` blocks destructive Bash commands (rm -rf, force push, DROP TABLE).
+3. **Hooks** enforce quality at every stage:
+
+   | Hook | Event | What It Does |
+   |------|-------|-------------|
+   | `stop-loop-guard.sh` | `Stop` | Scans transcript for repeated errors or retry language. If an agent hit the same error 3+ times or retried 4+ times, forces it to stop and report instead of burning more tokens. |
+   | `task-completed.sh` | `TaskCompleted` | Runs `npm test` + `tsc --noEmit`. Blocks completion if either fails. Teammate gets the error output and must fix it. |
+   | `teammate-idle.sh` | `TeammateIdle` | Checks for uncommitted changes. Keeps teammate working until they commit. |
+   | `post-edit-verify.sh` | `PostToolUse` (Write/Edit) | Type-checks after every .ts/.tsx file change. Catches hallucinated imports and wrong signatures on the first edit, not after 10 files of broken code. |
+   | `block-destructive.sh` | `PreToolUse` (Bash) | Blocks `rm -rf`, `git push --force`, and `DROP TABLE`. |
 
 ## Team Roles
 

@@ -19,6 +19,19 @@ claude
 
 ---
 
+## When NOT to Use Agent Teams
+
+Agent teams cost ~7x more tokens than a single session. Use a single session or subagents when:
+- The task is sequential (step A must finish before step B starts)
+- Two or more teammates would need to edit the same file
+- The task takes under 30 minutes for one agent
+- You're debugging a single function or fixing a typo
+- The work has too many dependencies to parallelize
+
+**Rule of thumb:** If you can't split it into 3+ independent tasks, don't spawn a team.
+
+---
+
 ## Team Roles & Spawn Prompts
 
 When creating a team, use these roles. Only spawn what the task requires.
@@ -112,6 +125,96 @@ When creating a team, use these roles. Only spawn what the task requires.
 1. **Lead (you):** Coordinate only. Use delegate mode (Shift+Tab).
 2. **Workers:** Default Sonnet. Downgrade to Haiku for mechanical tasks. Upgrade to Opus if complexity surfaces mid-task.
 3. **If a teammate hits unexpected complexity:** Message them to pause, reassess model.
+
+### Cost Guard
+- Check `/cost` before spawning teams. If session already > $10, evaluate whether more agents are justified.
+- Keep teams small: 3-5 teammates for most work. Only go to 10+ for genuinely parallel modules.
+- Shut down teammates as soon as their tasks are done — idle teammates still consume tokens.
+- Broadcast sparingly. Every broadcast multiplies cost by team size.
+- Use Haiku for Validator and Scribe — they don't need Sonnet's reasoning capacity.
+
+---
+
+## Avoiding the Ralph Loop
+
+A "Ralph Loop" is when an agent spins on the same error repeatedly, burning tokens
+without making progress. The Stop hook (`stop-loop-guard.sh`) detects this automatically,
+but the CLAUDE.md rules are the first line of defense.
+
+### For the Lead:
+- **Monitor teammate progress.** If a teammate messages about the same error twice, intervene.
+- **Reassign, don't retry.** If a teammate is stuck after 2 attempts, shut them down and spawn a fresh one with a different approach in the spawn prompt.
+- **Set attempt limits in tasks.** Include in acceptance criteria: "If this approach fails after 2 attempts, stop and report to lead."
+
+### For Teammates:
+- **Never retry the same failing approach more than twice.** If it didn't work twice, it won't work a third time.
+- **When stuck, STOP and message the lead** with: what you tried, what failed, what you think the root cause is.
+- **Do not generate speculative code.** If you're unsure about an API, type signature, or behavior, read the source first. Never guess imports or function signatures.
+
+### How the Hooks Enforce This:
+- `Stop` hook scans transcript for repeated errors (3+ of the same error = loop detected)
+- `Stop` hook detects retry language (4+ "try again" / "let me retry" = spin detected)
+- When detected, the agent gets a system message forcing it to stop and report
+
+---
+
+## Anti-Slop Protocol
+
+AI slop = code that looks correct but isn't. It compiles, it reads well, but it has
+hallucinated imports, wrong function signatures, or logic that doesn't match the actual
+codebase. These rules prevent it.
+
+### 1. Read Before Write (mandatory)
+Every teammate must read existing code before modifying it. Never generate code based
+on assumptions about what a file contains. Read the file, understand the patterns,
+then write code that matches.
+
+### 2. Verify Immediately (enforced by hooks)
+The `PostToolUse` hook runs `tsc --noEmit` after every Write/Edit to a .ts/.tsx file.
+If there are type errors in the file you just touched, you get blocked immediately and
+must fix them before continuing. This catches hallucinated imports on the first edit,
+not after 10 files of broken code.
+
+### 3. Tests Are Proof, Not Documentation
+Every task with implementation code must include tests that actually run and pass.
+The `TaskCompleted` hook enforces this — `npm test` must pass before a task can close.
+A teammate cannot mark a task done with "tests should be added later."
+
+### 4. No Speculative Architecture
+Do not create abstractions, utilities, or patterns "for future use." Only build what
+the current task requires. Premature abstraction is the #1 source of AI slop — the
+model generates impressive-looking code that nobody asked for and nobody will maintain.
+
+### 5. Competing Verification
+For critical tasks, spawn two teammates with the same objective but different approaches.
+Compare results. If they diverge, the Architect reviews both and picks the winner.
+This is expensive but eliminates hallucination for high-risk code.
+
+---
+
+## Context Window Management
+
+Each teammate has its own context window. When it fills up, Claude auto-compacts
+(summarizes the conversation to free space). Poorly managed context = lost information
+= hallucination.
+
+### Keep Spawn Prompts Focused
+Teammates auto-load CLAUDE.md, MCP servers, and skills. Don't repeat CLAUDE.md content
+in spawn prompts. Only include task-specific details: what to build, which files, constraints.
+
+### Compact Instructions
+When compacting, preserve: test output, error messages, file paths changed, and decisions made.
+Discard: exploratory reads of files not ultimately modified, verbose command output.
+
+### Task Sizing for Context
+- **1-2 hours of work** per task = fits comfortably in one context window
+- **4+ hours** = context will compact mid-task, potentially losing early decisions
+- If a task is too large, split it. Two focused tasks > one sprawling one.
+
+### /clear Between Unrelated Tasks
+When a teammate finishes a task and claims a new one that's in a different area of the
+codebase, they should `/clear` to start fresh. Stale context from the previous task
+wastes tokens and can cause the model to confuse the two tasks.
 
 ---
 
@@ -210,3 +313,20 @@ Architect designs (plan approval required) → Lead approves → Spawn per-modul
 | Message teammate | Select with Shift+Up/Down, type |
 | View teammate session | Enter on selected |
 | Interrupt teammate | Escape |
+| Check cost | /cost |
+| Clear context | /clear |
+| Compact with focus | /compact [focus area] |
+
+---
+
+# Compact instructions
+
+When compacting, focus on preserving:
+- Test results (pass/fail with specific failures)
+- Files changed and why
+- Architectural decisions made during this session
+- Error messages that were resolved (and how)
+- Current task status and what remains
+
+Discard: verbose file reads of unchanged files, intermediate exploratory output,
+full command output when only the exit code mattered.
